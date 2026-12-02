@@ -1,0 +1,7 @@
+# Documentation site. Pinned so a Pages build cannot change under us.
+mkdocs==1.6.1
+mkdocs-material==9.8.2
+# Chinese search: Material builds its search index with jieba when it is
+# present, without it the Chinese chapters are only findable by exact
+# substring.
+jieba==0.42.1

@@ -1,0 +1,82 @@
+name: Pages
+
+# Build the documentation site and publish it with GitHub Pages.
+#
+# The site is assembled from the repository itself: `scripts/build_site.py`
+# copies the chapter, pitfall, reference and roadmap trees into `.site/docs/`
+# with their layout unchanged, so a relative link that resolves in the
+# repository resolves on the site. Nothing about the site is hand-maintained
+# apart from the navigation, and that is generated too.
+#
+# `--strict` is what makes this a gate rather than a rendering step: MkDocs
+# turns every unresolved link into a failed build, so a link that rots in the
+# source cannot ship.
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Cache pip downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements-docs.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Install the documentation toolchain
+        run: python3 -m pip install -r requirements-docs.txt
+
+      - name: Assemble the site from the repository
+        run: python3 scripts/build_site.py
+
+      - name: Build the static site
+        run: mkdocs build -f .site/mkdocs.yml --strict
+
+      # The theme emits `lang="en"` everywhere because the theme language is
+      # English; the Chinese track then needs tagging afterwards, and the tag
+      # is checked rather than assumed.
+      - name: Set the document language on Chinese pages
+        run: python3 scripts/fix_site_lang.py site
+
+      - name: Verify Chinese pages are tagged
+        run: python3 scripts/fix_site_lang.py --check site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
