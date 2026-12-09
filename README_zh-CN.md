@@ -68,7 +68,7 @@ LuaPath/
 
 本仓库的全部内容同时发布为可浏览的网站，带搜索、明暗主题和双语轨道：
 
-**https://polarours.github.io/LuaPath/**
+**[polarours.github.io/LuaPath](https://polarours.github.io/LuaPath/)**
 
 `make site` 直接从这些文件构建（首次需要
 `pip install -r requirements-docs.txt`），`Pages` 工作流会在每次推送到

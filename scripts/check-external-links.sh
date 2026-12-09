@@ -65,11 +65,18 @@ done)
 # up. Fenced code blocks are skipped: an URL in a snippet is not a link.
 # Each URL is checked once: a site that is asked for the same page twenty
 # times in a row starts dropping the later connections.
+#
+# Markdown emphasis is not part of a URL. `**https://example/**` used to be
+# captured with the closing `**` attached, which turned a perfectly good URL
+# into a 404. Trailing emphasis is trimmed below -- in the sed step rather
+# than the character class, because an extra `\]` inside a POSIX bracket
+# expression made the pattern match nothing and the gate reported PASSED
+# while checking zero URLs.
 URLS=$(for file in $FILES; do
   awk '/^```/ { infence = !infence; next } infence { next } { print }' "$file" \
     | sed -E 's/`[^`]*`//g' \
     | grep -oE 'https?://[^[:space:]>")`]+' \
-    | sed -E 's/\[.*$//; s/\]+$//; s/[.,;:]+$//'
+    | sed -E 's/\[.*$//; s/\].*$//; s/\]+$//; s/[.,;:]+$//; s/[*_]+$//'
 done | sort -u)
 
 TOTAL=0

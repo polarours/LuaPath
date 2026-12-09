@@ -80,7 +80,8 @@ run_case() {
   # then does not apply -- which used to look like a dead gate.
   local repo
   repo="$(mktemp -d "$WORK/case.XXXXXX")"
-  (cd "$ROOT" && tar --exclude=./.git -cf - .) | (cd "$repo" && tar -xf -)
+  (cd "$ROOT" && tar --exclude=./.git --exclude=./.site --exclude=./site \
+    -cf - .) | (cd "$repo" && tar -xf -)
 
   ( cd "$repo" && eval "$setup" ) >/dev/null 2>&1
 
@@ -98,6 +99,17 @@ run_case() {
 
   ( cd "$repo" && eval "$gate" ) >/dev/null 2>&1
   local status=$?
+
+  # 127 is "command not found", not "the gate rejected the repository".
+  # Counting it as live would let a missing tool read as a working gate --
+  # exactly the failure this audit exists to prevent. The lint case hit this
+  # on a machine without luacheck and was reported live while luacheck never
+  # ran.
+  if [ "$status" -eq 127 ]; then
+    echo "  n/a     $name -- the gate's tool is not installed here"
+    SKIPPED=$((SKIPPED + 1))
+    return
+  fi
 
   if [ "$status" -ne 0 ]; then
     echo "  live    $name"
@@ -133,8 +145,16 @@ fi
 
 run_case "check-links: a link to a file that is not there" \
   ":" \
-  "printf '\n[gone](no-such-file.md)\n' >> en/01-basics.md" \
-  "bash scripts/check-links.sh en zh lua-mastery-roadmap pitfalls/en pitfalls/中文版 references"
+  "printf '\\n[gone](no-such-file.md)\\n' >> en/01-basics.md" \
+  "bash scripts/check-links.sh ."
+
+# Root documents were outside every gate until LINK_DIRS became ".". The
+# case exists so that narrowing the scope again cannot pass silently: a
+# broken link in CONTRIBUTING.md is a broken link.
+run_case "check-links: a broken link in a root document" \
+  ":" \
+  "printf '\\n[gone](no-such-file.md)\\n' >> CONTRIBUTING.md" \
+  "bash scripts/check-links.sh ."
 
 run_case "check-anchors: a link to a heading that is not there" \
   ":" \

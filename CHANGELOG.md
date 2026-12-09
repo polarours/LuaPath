@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `make check-external-links` reported a 404 on the project's own site URL.
+  The URL was written as bold text (`**https://...**`) rather than a link, and
+  the extractor swallowed the closing `**`; a URL nested inside a markdown link
+  was also captured across the `](` boundary. Both are handled now, and the
+  README links the site properly so it is clickable rather than merely legible
+- The gate liveness audit counted exit code 127 ("command not found") as proof
+  that a gate can fail, so on a machine without `luacheck` the lint case was
+  reported live while luacheck never ran. An unavailable tool is now reported
+  as skipped. The audit also invoked `check-links.sh` with the old directory
+  list instead of the `.` the Makefile uses, and gained a case for a broken
+  link in a root document -- the coverage that had been missing
 - The anchor gate disagreed with GitHub on every non-ASCII heading, and said
   so by passing links that are broken in both places. Three defects, found by
   diffing its output against `github-slugger` over all 4,077 headings in the

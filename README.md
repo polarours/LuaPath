@@ -69,7 +69,7 @@ LuaPath/
 Everything in this repository is also published as a browsable site with
 search, light and dark themes, and both language tracks:
 
-**https://polarours.github.io/LuaPath/**
+**[polarours.github.io/LuaPath](https://polarours.github.io/LuaPath/)**
 
 `make site` builds it from these files (it needs
 `pip install -r requirements-docs.txt` once), and the `Pages` workflow
