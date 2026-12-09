@@ -48,6 +48,39 @@ jobs:
       - name: Check stage README file references
         run: make check-stage-files
 
+  check-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Cache pip downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements-docs.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install the documentation toolchain
+        run: python3 -m pip install -r requirements-docs.txt
+
+      # The Pages workflow only runs on master, so without this job a broken
+      # link in a pull request is discovered after the merge. --strict makes
+      # every unresolved link a failure here instead.
+      - name: Assemble and build the site
+        run: |
+          python3 scripts/build_site.py
+          mkdocs build -f .site/mkdocs.yml --strict
+
+      - name: Verify the Chinese pages are tagged
+        run: |
+          python3 scripts/fix_site_lang.py site
+          python3 scripts/fix_site_lang.py --check site
+
   check-external-links:
     runs-on: ubuntu-latest
     steps:

@@ -263,6 +263,11 @@ toc:
 # trees unchanged, `--strict` fails the build on any unresolved link, and the
 # language pass is verified rather than assumed.
 site:
+	@command -v $(MKDOCS) >/dev/null 2>&1 || { \
+		echo "mkdocs is not installed. Install the documentation toolchain:"; \
+		echo "  python3 -m pip install -r requirements-docs.txt"; \
+		echo "  (or point MKDOCS= at an existing install)"; \
+		exit 1; }
 	@echo "==> Assembling the site from the repository..."
 	@python3 $(SCRIPTS_DIR)/build_site.py
 	@echo "==> Building static site (strict)..."
