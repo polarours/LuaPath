@@ -62,22 +62,24 @@ local SN = 100000
 
 section("1. Table reuse: peak transient allocation")
 
-local function fresh_sum(n)
+local function fresh_sum(n, sample)
   local sum = 0
   for i = 1, n do
     local t = {x = i, y = i * 2}
     sum = sum + t.x + t.y
+    if sample and i % 500 == 0 then sample() end
   end
   return sum
 end
 
-local function reused_sum(n)
+local function reused_sum(n, sample)
   local t = {}
   local sum = 0
   for i = 1, n do
     t.x = i
     t.y = i * 2
     sum = sum + t.x + t.y
+    if sample and i % 500 == 0 then sample() end
   end
   return sum
 end
@@ -86,25 +88,11 @@ end
 -- answer. A cheaper implementation that returns a different number is not an
 -- optimisation.
 local fresh_peak, fresh_value = peak_transient_kb(function(sample)
-  local sum = 0
-  for i = 1, N do
-    local t = {x = i, y = i * 2}
-    sum = sum + t.x + t.y
-    if i % 500 == 0 then sample() end
-  end
-  return sum
+  return fresh_sum(N, sample)
 end)
 
 local reused_peak, reused_value = peak_transient_kb(function(sample)
-  local t = {}
-  local sum = 0
-  for i = 1, N do
-    t.x = i
-    t.y = i * 2
-    sum = sum + t.x + t.y
-    if i % 500 == 0 then sample() end
-  end
-  return sum
+  return reused_sum(N, sample)
 end)
 
 check("fresh-table and reused-table paths return the same sum",
