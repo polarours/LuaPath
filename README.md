@@ -51,10 +51,12 @@ LuaPath/
 │   └── projects/                5 stage projects (runnable)
 ├── en/exercises/ + zh/exercises/  Graded exercises (beginner → advanced)
 ├── references/                  Quick reference, version differences, playground guide
-├── scripts/                     Validation and testing tools
+├── scripts/                     Validation, checking and site-assembly tools
+├── site-assets/                 Front-end sources for the docs site (language switcher)
 ├── GLOSSARY.md + GLOSSARY.zh-CN.md  151 technical terms (EN + ZH)
+├── requirements-docs.txt        Pinned MkDocs toolchain for `make site`
 ├── CONTRIBUTING.md              Contribution guidelines
-└── Makefile                     CI: validate, lint, check-*, parity, test
+└── Makefile                     CI: validate, lint, check-*, parity, test, site
 ```
 
 ## Start Here

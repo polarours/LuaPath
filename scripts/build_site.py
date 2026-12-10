@@ -94,6 +94,24 @@ def copy_trees() -> list[Path]:
     return copied
 
 
+def copy_site_assets() -> None:
+    """Copy the hand-written front-end assets into the assembled tree.
+
+    Only generated content is assembled; anything a human wrote for the site
+    (the language switcher, styles) lives in `site-assets/` in the repository
+    so it can be reviewed and edited like any other source file.
+    """
+    src = ROOT / "site-assets"
+    if not src.exists():
+        return
+    dst = DOCS / "assets"
+    for path in sorted(src.rglob("*")):
+        if path.is_file():
+            target = dst / path.relative_to(src)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target)
+
+
 def copy_examples() -> None:
     """Copy example sources as static assets so their links resolve.
 
@@ -123,6 +141,10 @@ def write_index_pages() -> None:
     """
     for path in DOCS.rglob("*"):
         if not path.is_dir():
+            continue
+        # `assets/` holds scripts and styles, not documentation: giving it an
+        # index page would publish a blank page for it.
+        if "assets" in path.relative_to(DOCS).parts:
             continue
         if path.name in {"examples", "__pycache__"}:
             continue
@@ -219,6 +241,23 @@ def write_pitfalls_index() -> None:
     )
 
 
+def title_of(path: Path) -> str:
+    """The page's own H1, used as its navigation label.
+
+    Deriving the label from the file name gives every Chinese chapter an
+    English title ("Basics" for `zh/01-basics.md`), which is wrong in a
+    bilingual navigation.
+    """
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return path.stem
+    for line in text.splitlines():
+        if line.startswith("# "):
+            return line[2:].strip() or path.stem
+    return path.stem
+
+
 def chapter_files(directory: str) -> list[Path]:
     """Chapter files in reading order: numbered chapters first, then the
     cross-cutting chapters that carry no number."""
@@ -270,64 +309,75 @@ def rewrite_readme_links() -> None:
 
 
 def build_nav() -> str:
-    """Generate the mkdocs navigation from the directory listing."""
-    nav: list[str] = ["nav:"]
-    nav.append("  - Home: index.md")
-    nav.append("  - 中文首页: zh-index.md")
+    """Generate the mkdocs navigation from the directory listing.
 
-    nav.append("  - English Track:")
+    The tabs describe content, not language. A language is something the
+    reader picks once in the header, not a place they navigate to, so the two
+    tracks share one set of tabs and are separated *inside* the sections that
+    are mirrored. `site-assets/lang-switch.js` carries that choice to the
+    corresponding page of the other track.
+
+    Labels come from each page's own H1 rather than from its file name: the
+    Chinese chapters are titled in Chinese, and a navigation that calls
+    `zh/01-basics.md` "Basics" is labelling half the site in the wrong
+    language.
+    """
+    nav: list[str] = ["nav:", "  - Home: index.md"]
+
+    nav.append("  - Chapters:")
+    nav.append("      - English:")
     for path in chapter_files("en"):
-        title = path.stem.split("-", 1)[-1].replace("-", " ").title()
-        if path.name == "00-roadmap.md":
-            title = "Roadmap"
-        nav.append(f"      - {title}: en/{path.name}")
-
-    nav.append("  - 中文轨道:")
+        nav.append(f'          - "{title_of(path)}": en/{path.name}')
+    nav.append("      - 中文:")
     for path in chapter_files("zh"):
-        title = path.stem.split("-", 1)[-1].replace("-", " ").title()
-        if path.name == "00-roadmap.md":
-            title = "学习路线图"
-        nav.append(f"      - {title}: zh/{path.name}")
+        nav.append(f'          - "{title_of(path)}": zh/{path.name}')
 
+    references = sorted((ROOT / "references").glob("*.md"), key=lambda p: p.name)
     nav.append("  - Reference:")
-    for name in ["QUICK_REFERENCE", "VERSION_DIFFERENCES", "DIAGRAMS",
-                 "playground-guide"]:
-        nav.append(f"      - {name.replace('_', ' ')}: references/{name}.md")
-        if (ROOT / "references" / f"{name}.zh-CN.md").exists():
-            nav.append(
-                f"      - {name.replace('_', ' ')} (中文): "
-                f"references/{name}.zh-CN.md"
-            )
-    nav.append("      - Glossary: GLOSSARY.md")
-    nav.append("      - 术语表: GLOSSARY.zh-CN.md")
-
-    nav.append("  - Pitfalls:")
-    for path in sorted((ROOT / "pitfalls" / "en").glob("*.md")):
-        nav.append(f"      - {path.stem.replace('-', ' ').title()}: "
-                   f"pitfalls/en/{path.name}")
-    nav.append("  - 常见陷阱:")
-    for path in sorted((ROOT / "pitfalls" / "中文版").glob("*.md")):
-        nav.append(f"      - {path.stem.replace('-', ' ').title()}: "
-                   f"pitfalls/中文版/{path.name}")
-
-    overview = ROOT / "lua-mastery-roadmap" / "00-overview.md"
-    nav.append("  - Learning Roadmap:")
-    if overview.exists():
-        nav.append("      - Overview: lua-mastery-roadmap/00-overview.md")
-    for stage in sorted((ROOT / "lua-mastery-roadmap").glob("[0-9]*")):
-        if not stage.is_dir():
+    nav.append("      - English:")
+    for path in references:
+        if ".zh-CN." in path.name:
             continue
-        if not (stage / "README.md").exists():
+        nav.append(f'          - "{title_of(path)}": references/{path.name}')
+    nav.append('          - "Glossary": GLOSSARY.md')
+    nav.append("      - 中文:")
+    for path in references:
+        if ".zh-CN." not in path.name:
+            continue
+        nav.append(f'          - "{title_of(path)}": references/{path.name}')
+    nav.append('          - "术语表": GLOSSARY.zh-CN.md')
+
+    pitfalls_en = sorted((ROOT / "pitfalls" / "en").glob("*.md"))
+    pitfalls_zh = sorted((ROOT / "pitfalls" / "中文版").glob("*.md"))
+    nav.append("  - Pitfalls:")
+    nav.append("      - English:")
+    for path in pitfalls_en:
+        nav.append(f'          - "{title_of(path)}": pitfalls/en/{path.name}')
+    nav.append("      - 中文:")
+    for path in pitfalls_zh:
+        nav.append(f'          - "{title_of(path)}": pitfalls/中文版/{path.name}')
+
+    # The roadmap is 42 stages in each track. Listing both would double an
+    # already large section, so the navigation lists the English stage pages
+    # and the language switcher reaches the Chinese README of the same stage.
+    nav.append("  - Learning Roadmap:")
+    overview = ROOT / "lua-mastery-roadmap" / "00-overview.md"
+    if overview.exists():
+        nav.append(f'      - "{title_of(overview)}": '
+                   "lua-mastery-roadmap/00-overview.md")
+    for stage in sorted((ROOT / "lua-mastery-roadmap").glob("[0-9]*")):
+        if not stage.is_dir() or not (stage / "README.md").exists():
             continue
         label = stage.name.replace("-", " ").title()
-        nav.append(f"      - {label}: lua-mastery-roadmap/{stage.name}/index.md")
+        nav.append(f'      - "{label}": lua-mastery-roadmap/{stage.name}/index.md')
 
     nav.append("  - Examples: examples/index.md")
     nav.append("  - Contributing:")
     for name in ["CONTRIBUTING", "CODE_OF_CONDUCT", "SECURITY", "CONTRIBUTORS",
                  "CHANGELOG", "RELEASE"]:
-        if (ROOT / f"{name}.md").exists():
-            nav.append(f"      - {name.replace('_', ' ')}: {name}.md")
+        path = ROOT / f"{name}.md"
+        if path.exists():
+            nav.append(f'      - "{title_of(path)}": {name}.md')
     return "\n".join(nav) + "\n"
 
 
@@ -407,6 +457,19 @@ markdown_extensions:
 
 extra:
   generator: false
+  # Rendered by Material as the header's translate dropdown. The two links
+  # point at the language home pages, and site-assets/lang-switch.js rewrites
+  # them per page so switching language keeps the reader on the same page.
+  alternate:
+    - name: English
+      link: ./
+      lang: en
+    - name: 中文
+      link: zh-index/
+      lang: zh-Hans
+
+extra_javascript:
+  - assets/javascripts/lang-switch.js
 
 {nav}
 """
@@ -435,6 +498,7 @@ def main() -> int:
     DOCS.mkdir(parents=True)
 
     copy_trees()
+    copy_site_assets()
     copy_examples()
     write_index_pages()
     write_examples_index()

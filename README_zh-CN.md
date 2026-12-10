@@ -51,10 +51,12 @@ LuaPath/
 │   └── projects/                5 个阶段项目（可运行）
 ├── en/exercises/ + zh/exercises/  分级练习（入门 → 高级）
 ├── references/                  速查表、版本差异
-├── scripts/                     验证和测试工具
+├── scripts/                     验证、检查与站点组装工具
+├── site-assets/                文档站前端源码（语言切换器）
 ├── GLOSSARY.md + GLOSSARY.zh-CN.md  151 术语参考（EN + ZH）
+├── requirements-docs.txt        文档站的 MkDocs 依赖（钉版）
 ├── CONTRIBUTING.md              贡献指南
-└── Makefile                     CI：validate、lint、check-*、parity、test
+└── Makefile                     CI：validate、lint、check-*、parity、test、site
 ```
 
 ## 从这里开始

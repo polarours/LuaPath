@@ -36,7 +36,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   corrected. `check-anchors.lua` grew a `--dump-slugs` mode, which is how the
   cross-check runs
 
-### Added
+### Changed
+
+- The site's navigation now describes content, not language. The two tracks
+  had their own tabs (`Home` / `中文首页`, `English Track` / `中文轨道`,
+  `Pitfalls` / `常见陷阱`), which is the same site twice. The tabs are now
+  `Home`, `Chapters`, `Reference`, `Pitfalls`, `Learning Roadmap`, `Examples`,
+  `Contributing`, with the language tracks separated *inside* the mirrored
+  sections, and the choice of language moved to the header: Material's
+  alternate-language dropdown, driven by `site-assets/javascripts/lang-switch.js`
+  so the reader lands on the corresponding page rather than a language home.
+  The dropdown also marks the language in use. Navigation labels are taken from
+  each page's own H1, so the Chinese chapters are labelled in Chinese instead of
+  from their file names. The light/dark toggle is the theme's palette switcher,
+  verified to flip the scheme rather than assumed to
 - **A published documentation site.** `scripts/build_site.py` assembles
   `.site/docs/` from the repository with the directory layout unchanged, so
   the hundreds of relative links that resolve in the tree resolve on the site
