@@ -22,10 +22,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The action installs the interpreter as plain `lua`, but every Makefile
+      # target is invoked with a versioned name (lua5.4, lua5.1, ...) -- the
+      # convention this project's own docs and the distributions use. Without
+      # the alias the first make step dies with `lua5.4: command not found` and
+      # make reports exit code 2, which is what kept every job red.
       - name: Install Lua ${{ matrix.lua-version }}
         uses: leafo/gh-actions-lua@v10
         with:
           luaVersion: ${{ matrix.lua-version }}
+
+      - name: Make the interpreter callable under its versioned name
+        run: |
+          sudo ln -sf "$(command -v lua)" "/usr/local/bin/${{ matrix.interpreter }}"
+          ${{ matrix.interpreter }} -v
 
       - name: Validate code snippets
         run: make ${{ matrix.make-target }} LUA=${{ matrix.interpreter }}
@@ -121,9 +131,30 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install Lua ${{ matrix.lua-version }}
+        if: matrix.lua-version != 'luajit'
         uses: leafo/gh-actions-lua@v10
         with:
           luaVersion: ${{ matrix.lua-version }}
+
+      # The action's LuaJIT download 404s ("Failed to install Lua: Error:
+      # Unexpected HTTP response: 404"), so LuaJIT comes from the distribution.
+      - name: Install LuaJIT
+        if: matrix.lua-version == 'luajit'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y luajit
+
+      # The action installs the interpreter as plain `lua`, but every Makefile
+      # target is invoked with a versioned name (see the note in the validate
+      # job). LuaJIT already ships under the name this job asks for.
+      - name: Make the interpreter callable under its versioned name
+        run: |
+          if [ "${{ matrix.lua-version }}" = "luajit" ]; then
+            luajit -v
+          else
+            sudo ln -sf "$(command -v lua)" "/usr/local/bin/${{ matrix.interpreter }}"
+            ${{ matrix.interpreter }} -v
+          fi
 
       - name: Test examples
         run: make test-examples LUA=${{ matrix.interpreter }} LUA_RUNTIME=${{ matrix.runtime }}
@@ -173,9 +204,30 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install Lua ${{ matrix.lua-version }}
+        if: matrix.lua-version != 'luajit'
         uses: leafo/gh-actions-lua@v10
         with:
           luaVersion: ${{ matrix.lua-version }}
+
+      # The action's LuaJIT download 404s ("Failed to install Lua: Error:
+      # Unexpected HTTP response: 404"), so LuaJIT comes from the distribution.
+      - name: Install LuaJIT
+        if: matrix.lua-version == 'luajit'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y luajit
+
+      # The action installs the interpreter as plain `lua`, but every Makefile
+      # target is invoked with a versioned name (see the note in the validate
+      # job). LuaJIT already ships under the name this job asks for.
+      - name: Make the interpreter callable under its versioned name
+        run: |
+          if [ "${{ matrix.lua-version }}" = "luajit" ]; then
+            luajit -v
+          else
+            sudo ln -sf "$(command -v lua)" "/usr/local/bin/${{ matrix.interpreter }}"
+            ${{ matrix.interpreter }} -v
+          fi
 
       - name: Test roadmap stages
         run: make test-roadmap-stages LUA=${{ matrix.interpreter }} LUA_RUNTIME=${{ matrix.runtime }}
@@ -195,11 +247,23 @@ jobs:
         with:
           luaVersion: '5.1.5'
 
+      # Prefer the packaged luacheck. Falling back to luarocks, note that it
+      # installs into ~/.luarocks/bin, which is not on PATH ($GITHUB_PATH only
+      # affects later steps), and that building its LuaFileSystem dependency
+      # needs the Lua headers -- without them the install fails silently.
       - name: Install luacheck
         run: |
           sudo apt-get update
-          sudo apt-get install -y luarocks
-          luarocks install luacheck || true
+          if sudo apt-get install -y luacheck; then
+            echo "luacheck installed from the distribution"
+          else
+            sudo apt-get install -y luarocks lua5.4 liblua5.4-dev gcc
+            luarocks install luacheck
+            echo "$(luarocks path --lr-bin)" >> "$GITHUB_PATH"
+          fi
+
+      - name: Require luacheck
+        run: |
           command -v luacheck
           luacheck --version
 
@@ -221,11 +285,17 @@ jobs:
         with:
           luaVersion: '5.4'
 
+      # Prefer the packaged luacheck; see the note in the gate-liveness job.
       - name: Install luacheck
         run: |
           sudo apt-get update
-          sudo apt-get install -y luarocks
-          luarocks install luacheck || true
+          if sudo apt-get install -y luacheck; then
+            echo "luacheck installed from the distribution"
+          else
+            sudo apt-get install -y luarocks lua5.4 liblua5.4-dev gcc
+            luarocks install luacheck
+            echo "$(luarocks path --lr-bin)" >> "$GITHUB_PATH"
+          fi
 
       # `make lint` skips luacheck when it is missing, so a failed install
       # would turn this job into a no-op. Fail loudly instead.
@@ -250,18 +320,21 @@ jobs:
       - name: Install Lua dev headers
         run: |
           sudo apt-get update
-          sudo apt-get install -y liblua5.4-dev gcc
+          sudo apt-get install -y liblua5.4-dev gcc pkg-config
 
+      # liblua5.4-dev ships liblua5.4.so, not a `liblua.so` that -llua would
+      # find, so both the include path and the library name have to be spelled
+      # out -- the same way the capstone target below already did.
       - name: Build Stage D C project
         run: |
           cd examples/projects
-          gcc -Wall -o embed_lua 05-embed-lua.c -llua -lm
+          gcc -Wall -I/usr/include/lua5.4 -o embed_lua 05-embed-lua.c -llua5.4 -lm
           ./embed_lua
 
       - name: Build roadmap C project
         run: |
           cd lua-mastery-roadmap/04-advanced/embed-lua
-          gcc -Wall -o embed_lua 05-embed-lua.c -llua -lm
+          gcc -Wall -I/usr/include/lua5.4 -o embed_lua 05-embed-lua.c -llua5.4 -lm
           ./embed_lua
 
       - name: Build capstone C stack host
