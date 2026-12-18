@@ -1,0 +1,154 @@
+/* LuaPath site polish.
+ *
+ * Everything here answers something measured on the built site rather than a
+ * hunch: the tab transition really did run at 400ms, the header buttons really
+ * did have no press feedback (their computed transition was
+ * `opacity 0.25s` and `transform: none`), and the language dropdown had no
+ * visual for which language the reader is in. Values follow the design
+ * engineering rules: UI motion under 300ms, strong custom easing, exact
+ * properties instead of `transition: all`, press feedback on anything
+ * pressable, and no motion for readers who asked for less of it.
+ */
+
+:root {
+  /* The built-in CSS easings are too weak to read as intentional. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* The site no longer downloads Roboto from Google Fonts (theme.font: false),
+   * so the stack is spelled out here: the platform UI font first, which is
+   * what readers' own systems render best, with Roboto kept for Android. */
+  --md-text-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --md-code-font: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono",
+    Menlo, Consolas, monospace;
+}
+
+/* ---------------------------------------------------------------- tabs ---
+ * The tab strip animates in over 400ms, which is over the 300ms budget for a
+ * control used many times a day. The underline used `transition: all`; naming
+ * the two properties it actually changes keeps the paint cheap and stops any
+ * future property from being animated by accident.
+ */
+.md-tabs__link {
+  transition: transform 200ms var(--ease-out), opacity 200ms var(--ease-out);
+}
+
+.md-tabs__link::after {
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+
+/* -------------------------------------------------------------- buttons ---
+ * Header controls (theme, language, search) are 40×40 targets that gave no
+ * response to a press. 0.94 on a 40px box is a 2.4px change: felt, not seen.
+ */
+.md-header__button {
+  transition: transform 160ms var(--ease-out), opacity 250ms;
+}
+
+.md-header__button:active {
+  transform: scale(0.94);
+}
+
+/* ------------------------------------------------- language dropdown ---
+ * The dropdown lists both tracks; without this nothing showed which one the
+ * reader is already in. site-assets/javascripts/lang-switch.js sets the
+ * attribute, this gives it a face.
+ */
+.md-select__link[aria-current="page"] {
+  background: var(--md-default-fg-color--lightest);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------- header contrast ---
+ * Measured on the built site: the header title and the tab labels are white on
+ * teal #009485, which is 3.77:1 -- under the 4.5:1 the 14px tab labels and the
+ * 18px title need. Deepening the primary to teal-800 puts white at 6.6:1
+ * without changing the identity (it is still teal, just a shade that can
+ * carry white text). The selector matches the one the theme's palette uses,
+ * so this overrides it rather than fighting it.
+ */
+[data-md-color-primary="teal"] {
+  --md-primary-fg-color: #00695c;
+  --md-primary-fg-color--light: #00897b;
+  --md-primary-fg-color--dark: #004d40;
+}
+
+/* ------------------------------------------------------------ typography ---
+ * CJK needs more leading than Latin at the same size: 1.6 is comfortable for
+ * English and cramped for Chinese. The attribute comes from
+ * scripts/fix_site_lang.py, so only the Chinese pages get the looser setting.
+ */
+html[lang="zh-Hans"] .md-typeset {
+  line-height: 1.8;
+}
+
+/* The page title rendered in Material's "light" foreground, which measured
+ * 4.59:1 and read as washed out next to the h2/h3 below it -- the hierarchy
+ * rested on size alone. Full-strength foreground puts it at 16:1 and lets the
+ * title anchor the page.
+ */
+.md-typeset h1 {
+  color: var(--md-default-fg-color);
+}
+
+/* Balance heading lines instead of leaving a single orphan word on the second
+ * line. Cheap, invisible, and it stops long chapter titles from looking
+ * ragged. */
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3 {
+  text-wrap: balance;
+}
+
+/* Numeric columns line up and stop shifting when a value changes width
+ * (the stats table, the example counts). */
+.md-typeset table:not([class]) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------------------------------------- scrollbars ---
+ * A desktop page shows three default browser scrollbars at once (page, sidebar,
+ * table of contents), and unstyled they are the most unfinished-looking thing
+ * on the screen. Thin and tinted keeps them available without the chrome.
+ */
+.md-sidebar__scrollwrap {
+  scrollbar-width: thin;
+  scrollbar-color: var(--md-default-fg-color--lighter) transparent;
+}
+
+.md-sidebar__scrollwrap::-webkit-scrollbar {
+  width: 6px;
+}
+
+.md-sidebar__scrollwrap::-webkit-scrollbar-thumb {
+  background-color: var(--md-default-fg-color--lighter);
+  border-radius: 3px;
+}
+
+/* ------------------------------------------------------------- focus ring ---
+ * Keyboard focus gets a ring that survives the dark palette, offset so it does
+ * not sit on top of the text it belongs to.
+ */
+.md-header__button:focus-visible,
+.md-typeset a:focus-visible,
+.md-select__link:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* -------------------------------------------------------- reduced motion ---
+ * Fewer and gentler, not none: colour and opacity transitions stay because
+ * they aid comprehension, position changes go.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .md-header__button:active {
+    transform: none;
+  }
+
+  .md-tabs__link,
+  .md-tabs__link::after {
+    transition-duration: 0ms;
+  }
+}

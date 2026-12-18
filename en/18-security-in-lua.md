@@ -1,4 +1,4 @@
-# Chapter 18: Security in Lua
+# 18 — Security in Lua
 
 > **Phase**: Advanced  
 > **Prerequisites**: Chapters 06 (Modules), 17 (Embedding Patterns)  

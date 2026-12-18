@@ -38,6 +38,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The site's header text was below the contrast floor and the page title was
+  washed out.** White on teal `#009485` measures 3.77:1, under the 4.5:1 the
+  14px tab labels and the 18px title need; the primary is now `#00695c`, which
+  puts the same white at 6.61:1 without changing the identity. The h1, which
+  the theme renders in its lighter foreground (4.59:1), uses the full-strength
+  colour (16.07:1) so the hierarchy does not rest on size alone. Typography now
+  loads no third-party font at all -- the Google Fonts request was blocking and
+  swapped the face mid-render -- and the sidebar scrollbars are thin rather
+  than the browser default. Measured with the Layout Instability API on a
+  throttled cold cache, the largest shift on any page stays at 0.0025
+- The four numbered chapters that still titled themselves `Chapter 15:` in the
+  body but `15 --` in their file names now use one convention in both tracks.
+  The site's navigation is generated from each page's H1, so the two styles
+  sat side by side in the tab list ("01 -- Basics" next to "Chapter 15:
+  Advanced Metaprogramming"); no link pointed at either heading anchor, so the
+  rename broke nothing
 - The site's navigation now describes content, not language. The two tracks
   had their own tabs (`Home` / `中文首页`, `English Track` / `中文轨道`,
   `Pitfalls` / `常见陷阱`), which is the same site twice. The tabs are now

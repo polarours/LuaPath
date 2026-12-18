@@ -1,4 +1,4 @@
-# Chapter 15: Advanced Metaprogramming
+# 15 — Advanced Metaprogramming
 
 > **Phase**: Advanced  
 > **Prerequisites**: Chapters 05 (Metatables), 06 (Modules)  

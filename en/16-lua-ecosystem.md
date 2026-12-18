@@ -1,4 +1,4 @@
-# Chapter 16: Lua Ecosystem
+# 16 — Lua Ecosystem
 
 > **Phase**: Advanced  
 > **Prerequisites**: Chapters 06 (Modules), 14 (Production)  

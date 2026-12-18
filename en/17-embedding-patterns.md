@@ -1,4 +1,4 @@
-# Chapter 17: Embedding Patterns
+# 17 — Embedding Patterns
 
 > **Phase**: Advanced  
 > **Prerequisites**: Chapters 10 (Internals), 11 (C API)  

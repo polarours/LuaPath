@@ -396,6 +396,11 @@ site_dir: {site_dir}
 theme:
   name: material
   language: en
+  # Google Fonts is a blocking third-party stylesheet on every page, and
+  # `display=fallback` still opens a window where text renders in a fallback
+  # face and swaps. The stack in site-assets/stylesheets/extra.css uses the
+  # platform UI font instead.
+  font: false
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -470,6 +475,9 @@ extra:
 
 extra_javascript:
   - assets/javascripts/lang-switch.js
+
+extra_css:
+  - assets/stylesheets/extra.css
 
 {nav}
 """
