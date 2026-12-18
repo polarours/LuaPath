@@ -11,6 +11,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Chapter content expansion with more examples and case studies
 
+### Added
+
+- **Reference solutions for all four advanced mini-projects, in both tracks.**
+  `exercises/advanced.md` asked for a wildcard pub-sub bus, a hierarchical
+  state machine and an ETL pipeline and then stopped: only the object pool had
+  a solution, so the readers who most need a worked answer -- the ones at the
+  advanced end -- had nothing to compare their own attempt against. All four
+  are now complete programs that end in their own assertions, so the block you
+  copy is the block the build runs.
+- `check-exercise-solutions.lua` now reads `advanced.md` as well as the
+  `*-solutions.md` files, which is what makes the solutions above verifiable
+  rather than merely present. Statements and solutions share that one file and
+  need opposite treatment -- a statement's sample calls a function the reader
+  has not written yet and is meant to fail -- so a block counts as a solution
+  only when the bold marker above it says so, and the two are counted
+  separately in the summary. 106 solutions run on 5.1, 5.4 and LuaJIT, zero
+  mismatches
+- The object pool solution was rewritten after the first run of that gate
+  exposed it: the hooks it read (`_factory`, `_reset`, `_dispose`) were never
+  stored on the pool, `#self._idle` applied `#` to a hash table (always 0, so
+  "top up to minSize" could never reach its target), `stats().active` was
+  hardcoded to 0, and `count()` counted only idle objects, so the ceiling was
+  not enforced at all. `acquire` now waits on a coroutine queue when it runs
+  inside a coroutine and reports exhaustion in the main one; the version
+  difference behind that check (`coroutine.running()` returns `nil` on 5.1 and
+  `(thread, true)` on 5.2+) is called out in a note. The ETL pipeline's first
+  run found its own defect too: `compose` shared the skip and tap tables, so
+  skipping a stage in a derived pipeline silently skipped it in the original
+
 ### Fixed
 
 - `make check-external-links` reported a 404 on the project's own site URL.

@@ -88,7 +88,7 @@ local function list_files(dir, pattern)
   return out
 end
 
--- The fenced code blocks of a markdown file, as { lang, lines }.
+-- The fenced code blocks of a markdown file, as { lang, lines, fence_line }.
 local function code_blocks(content)
   local blocks = {}
   local lines = {}
@@ -100,17 +100,46 @@ local function code_blocks(content)
     local fence = lines[i]:match("^%s*```(.*)$")
     if fence then
       local lang = fence:match("^%s*(%S*)") or ""
+      local fence_line = i
       local body = {}
       i = i + 1
       while i <= #lines and not lines[i]:match("^%s*```") do
         body[#body + 1] = lines[i]
         i = i + 1
       end
-      blocks[#blocks + 1] = { lang = lang:lower(), lines = body }
+      blocks[#blocks + 1] = { lang = lang:lower(), lines = body, fence_line = fence_line }
     end
     i = i + 1
   end
-  return blocks
+  return blocks, lines
+end
+
+-- advanced.md holds the exercise statements and the reference solutions in
+-- one file, and the two need opposite treatment: a statement's sample calls
+-- something the reader has not written yet and is meant to fail, while a
+-- solution is the thing this gate exists to run. The bold marker directly
+-- above the block is what tells them apart.
+local RUNNABLE_MARKERS = {
+  "**Solution:**",
+  "**解答：**",
+  "**Usage example:**",
+  "**使用示例：**",
+}
+
+local function is_solution_block(lines, block)
+  if not block.fence_line then return false end
+  for i = block.fence_line - 1, 1, -1 do
+    local stripped = lines[i]:gsub("^%s+", "")
+    if stripped ~= "" then
+      for _, marker in ipairs(RUNNABLE_MARKERS) do
+        if stripped:sub(1, #marker) == marker then
+          return true
+        end
+      end
+      return false
+    end
+  end
+  return false
 end
 
 local function shell_quote(s)
@@ -137,6 +166,7 @@ end
 local errors = 0
 local checked = 0
 local skipped = 0
+local statements = 0   -- exercise statements: prompts, not programs
 
 -- `timeout` is not everywhere, but where it is, it keeps a solution that
 -- waits for input from hanging the build.
@@ -148,12 +178,22 @@ local timeout_probe = os.execute("command -v timeout >/dev/null 2>&1")
 local has_timeout = timeout_probe == true or timeout_probe == 0
 
 for _, dir in ipairs({ "en/exercises", "zh/exercises" }) do
-  for _, path in ipairs(list_files(dir, "*-solutions.md")) do
+  local paths = list_files(dir, "*-solutions.md")
+  for _, path in ipairs(list_files(dir, "advanced.md")) do
+    paths[#paths + 1] = path
+  end
+
+  for _, path in ipairs(paths) do
     local content = read_file(path)
     if content then
       local file_name = path:match("([^/]+)$")
-      for index, block in ipairs(code_blocks(content)) do
-        if block.lang == "lua" then
+      local blocks, lines = code_blocks(content)
+      -- In advanced.md the statements and the solutions share one file.
+      local statements_only = file_name == "advanced.md"
+      for index, block in ipairs(blocks) do
+        if block.lang == "lua" and statements_only and not is_solution_block(lines, block) then
+          statements = statements + 1
+        elseif block.lang == "lua" then
           local reason = allowed_for(file_name, block)
           if reason then
             skipped = skipped + 1
@@ -220,6 +260,7 @@ print("Summary")
 print("-------")
 print(string.format("Solutions run:     %d", checked))
 print(string.format("Allowed fragments: %d", skipped))
+print(string.format("Statements (not run): %d", statements))
 print(string.format("Mismatched:        %d", errors))
 print()
 
