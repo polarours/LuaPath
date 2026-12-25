@@ -28,6 +28,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   only when the bold marker above it says so, and the two are counted
   separately in the summary. 106 solutions run on 5.1, 5.4 and LuaJIT, zero
   mismatches
+- **Worked fixes for all six debugging tasks, in both tracks.** The debugging
+  section described six bugs and stopped: no corrected code, no regression
+  test, so a reader who had not spotted the defect had nothing to check
+  against. Each task now carries a `**Fix:**` block naming the broken line and
+  why it is wrong, the corrected implementation, and the regression test the
+  task asks for. Three things came out of writing them: `stepmul` is 100 on
+  Lua 5.4 but already 200 on 5.1 and LuaJIT, so "tune it to 200" is a change
+  on 5.4 only (the block asserts what is portable and prints the timings
+  instead of asserting them, because a gate that fails when a runner is busy
+  is a gate people learn to ignore); `force` has to run `onExit` as well as
+  `onEnter`, which the state machine's own test caught; and `pairs()` order
+  means a validator's error list cannot be indexed -- the tests search it. The
+  solution gate now recognises the `**Fix:**` marker too: 118 solutions on
+  5.1, 5.4 and LuaJIT, zero mismatches
 - The object pool solution was rewritten after the first run of that gate
   exposed it: the hooks it read (`_factory`, `_reset`, `_dispose`) were never
   stored on the pool, `#self._idle` applied `#` to a hash table (always 0, so

@@ -124,6 +124,8 @@ local RUNNABLE_MARKERS = {
   "**解答：**",
   "**Usage example:**",
   "**使用示例：**",
+  "**Fix:**",
+  "**修复：**",
 }
 
 local function is_solution_block(lines, block)
